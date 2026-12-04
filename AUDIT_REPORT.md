@@ -1,29 +1,31 @@
-# GCIT CTF 2 source audit
+# GCIT CTF 2 Release 2.2 Audit Report
 
-## Scope reviewed
+## Scope
 
-The supplied archive's Vercel handler, challenge definitions, PostgreSQL schema, package metadata, deployment rewrite and student README were reviewed.
+Reviewed and updated the Vercel application source in this package. No live GitHub, Vercel, or Neon service was accessed or modified.
 
-## Confirmed findings in the supplied version
+## Previous release findings
 
-1. The application contained 15 challenge definitions and session-based progress storage.
-2. Every challenge used the same generic proof-entry form. The portal did not implement the real application endpoints described in the challenge narratives.
-3. The original flags were deterministic constants constructed in source code and were therefore predictable to anyone who could inspect the repository.
-4. Several challenge narratives described simulated behaviours, and the README did disclose that the application was a prototype. However, the student-facing challenge pages did not make the limitation sufficiently prominent.
-5. The portal did not collect official assessment submissions. The README correctly directed students to submit evidence through the VLE.
+The previous release described 15 vulnerability exercises but used a generic proof field and a single verifier. It did not provide the challenge-specific profile-preference endpoint described in F06, nor dedicated interactions for the other challenges. Burp Suite therefore showed the challenge-page request and generic proof submission rather than the advertised lab requests.
 
-## Changes made in this package
+## Changes
 
-1. Replaced predictable fixed flags with per-challenge HMAC-SHA256-derived flags using the server-side `CTF2_FLAG_SECRET` environment variable.
-2. Added a minimum secret-length check. The service will fail rather than issue flags if the secret is missing or shorter than 32 characters.
-3. Added `Cache-Control: no-store` and a restrictive content security policy to HTML responses, along with a referrer policy.
-4. Added explicit rejection of empty verifier submissions.
-5. Rewrote the README to clearly distinguish the portal prototype from a full vulnerable web application and documented the required environment variables.
+- Added one dedicated POST endpoint for each challenge F01-F15.
+- Added per-challenge baseline form fields, test parameters, simulated responses, and verification conditions.
+- F06 now submits to `POST /lab/profile/preferences`. The state-changing request intentionally has no CSRF token parameter. The mock service accepts the preference change and returns `csrf_token_required: false`.
+- Removed the former generic `/?action=solve` path.
+- Retained HMAC flag generation and Neon-backed session progress.
+- Updated student documentation and changelog.
 
-## Remaining work before formal assessment
+## Verification performed
 
-This package is not yet a real 15-lab exploitation platform. The challenge pages still use a generic evidence verifier. Build and deploy isolated lab endpoints for each intended vulnerability, then revise the tasks, expected evidence and verifier to match those endpoints. Do not run intentionally vulnerable services on the same trust boundary as the production portal or Neon database.
+- Node.js syntax check (`node --check api/index.js`) passed.
+- Source inspection confirmed 15 unique endpoint paths and challenge-specific verifier branches.
+- F13 and F15 use separate paths to avoid route collisions.
+- ZIP integrity is checked during packaging.
 
-## Validation
+## Limitations
 
-The JavaScript syntax check (`node --check api/index.js`) passed in the preparation environment. A live database-backed deployment test was not performed because no access to the user's Vercel or Neon services was provided. The final deployment must be tested after the required environment variables and database schema are configured.
+These endpoints are intentionally safe simulations. They do not reproduce real vulnerable SQL/NoSQL execution, command execution, browser script execution, cross-origin CSRF from a separate attacker origin, actual upload storage, host file access, or network SSRF. Deploy a separate isolated lab host if students must exploit real vulnerable components.
+
+Live integration testing against Vercel and Neon has not been performed. After deployment, test all 15 endpoints, session persistence, and flag release.
