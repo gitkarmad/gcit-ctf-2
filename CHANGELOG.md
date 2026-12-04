@@ -13,3 +13,21 @@
 - Changed all 15 lab endpoints to return structured JSON directly to Burp Repeater.
 - Successful responses include `verified: true` and the exact HMAC-derived `flag` field; no second browser-form submission is required.
 - Unsuccessful responses include `verified: false` and no flag.
+
+## Release 2.2.2
+
+- Removed flag values from challenge pages, including completed challenge pages.
+- Flags are exposed only in successful JSON responses from the corresponding lab POST endpoint.
+- Added shared-classroom guidance. Rotate `CTF2_FLAG_SECRET` before assessment distribution because a flag was exposed in a preparation screenshot.
+
+## Release 2.2.3
+
+- Added a dashboard reset control for each student's own session.
+- Reset uses POST and clears only that session's completed challenges and attempt counters.
+- Reset does not affect other students' sessions or change the deployment's flag secret.
+
+## Release 2.2.4
+
+- Reworked the website visual design into a dark cyber-operations / hacking-lab theme.
+- Added terminal-style typography, dark panels, green accent colours, grid background, and higher-contrast request/response blocks.
+- Preserved all challenge routes, flag-hiding behaviour, direct Repeater flag responses, and per-student reset functionality.

@@ -75,3 +75,16 @@ Run `database/schema.sql` in the dedicated Neon database for CTF 2. Do not run i
 ## Rules of engagement
 
 Only interact with the GCIT CTF 2 portal and its explicitly provided simulation endpoints. Do not target Vercel, Neon, university systems, or third-party hosts. Use dummy data only. Do not perform denial-of-service, destructive testing, or credential attacks against real accounts.
+
+
+## Shared-classroom flag handling (v2.2.2)
+
+- Challenge GET pages never display flag values, including after a session is marked complete.
+- A flag is returned only in the JSON response to a successful challenge-specific POST request.
+- Each student should use their own browser profile/session. Do not share session cookies.
+- Because a flag was visible in a shared screenshot during preparation, rotate `CTF2_FLAG_SECRET` before distributing the assessment. Generate a new value with `openssl rand -hex 32`, update Vercel Production and Preview, and redeploy. This changes all 15 flags.
+
+
+## Student progress reset (v2.2.3)
+
+The dashboard includes **Reset my progress**. It clears the current browser session's completed challenge list and attempt counters, returning that student to 0/15. It does not reset other students. Students should use their own browser profile/session. The reset does not rotate flags; flag-secret rotation is an instructor deployment operation.

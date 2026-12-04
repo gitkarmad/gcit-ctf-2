@@ -33,3 +33,12 @@ Live integration testing against Vercel and Neon has not been performed. After d
 ## Direct flag response correction
 
 Release 2.2.1 changes every F01-F15 lab endpoint to return JSON rather than an HTML result page. A successful modified request returns `verified: true` and the challenge's exact `flag` value in the response body. An unsuccessful request returns `verified: false` and omits the flag. Students can retrieve the flag directly from Burp Repeater without submitting the payload again through the browser form.
+
+## Shared-classroom flag visibility correction (2.2.2)
+
+Challenge GET pages now show completion status only and never render a flag. A flag is returned only in the successful JSON response to the corresponding challenge-specific POST. For a class deployment, students should use separate browser sessions and the instructor should rotate `CTF2_FLAG_SECRET` before distribution because an F06 flag was exposed in a preparation screenshot. A secret rotation changes all 15 flags.
+
+
+## Per-student reset
+
+Added a POST-only reset action that clears the current `GCIT2SID` session's completion and attempt JSON fields. It is scoped to the current session and does not reset other students. Live multi-student verification is still required after deployment.
