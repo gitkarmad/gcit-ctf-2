@@ -42,3 +42,7 @@ Challenge GET pages now show completion status only and never render a flag. A f
 ## Per-student reset
 
 Added a POST-only reset action that clears the current `GCIT2SID` session's completion and attempt JSON fields. It is scoped to the current session and does not reset other students. Live multi-student verification is still required after deployment.
+
+## Neutral challenge-page state (2.2.5)
+
+Removed the completed-state banner and flag-handling explanation from individual challenge pages. The challenge page renders the same instructions and lab form regardless of completion state. Successful POST responses continue to return the flag in JSON; failed responses omit it.

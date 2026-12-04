@@ -31,3 +31,15 @@
 - Reworked the website visual design into a dark cyber-operations / hacking-lab theme.
 - Added terminal-style typography, dark panels, green accent colours, grid background, and higher-contrast request/response blocks.
 - Preserved all challenge routes, flag-hiding behaviour, direct Repeater flag responses, and per-student reset functionality.
+
+## Release 2.2.5
+
+- Removed the explicit completed-challenge message from individual challenge pages.
+- Completed and incomplete challenge pages now render the same lab form and instructions.
+- Flags remain available only in successful JSON responses from challenge-specific POST requests.
+
+## Release 2.2.6
+
+- Applied a full-page cyber-range background across the dashboard and challenge pages.
+- Added layered dark gradients, subtle technical grid, scanline texture, radial glow, glass-like panels and terminal status details.
+- Preserved the existing challenge logic, flag response handling, hidden challenge-page completion state and per-student reset.
