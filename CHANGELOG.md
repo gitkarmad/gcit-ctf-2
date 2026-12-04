@@ -43,3 +43,8 @@
 - Applied a full-page cyber-range background across the dashboard and challenge pages.
 - Added layered dark gradients, subtle technical grid, scanline texture, radial glow, glass-like panels and terminal status details.
 - Preserved the existing challenge logic, flag response handling, hidden challenge-page completion state and per-student reset.
+
+## v2.2.7
+- Removed student-facing hints, suggested tools, evidence prompts, step-by-step guidance, endpoint helper text, and prefilled input examples.
+- Unsuccessful lab responses no longer include hint text.
+- Preserved challenge objectives, submission requirements, safe-simulation notice, lab endpoints, verification, flags, and per-student reset.
