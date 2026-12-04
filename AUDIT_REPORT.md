@@ -29,3 +29,7 @@ The previous release described 15 vulnerability exercises but used a generic pro
 These endpoints are intentionally safe simulations. They do not reproduce real vulnerable SQL/NoSQL execution, command execution, browser script execution, cross-origin CSRF from a separate attacker origin, actual upload storage, host file access, or network SSRF. Deploy a separate isolated lab host if students must exploit real vulnerable components.
 
 Live integration testing against Vercel and Neon has not been performed. After deployment, test all 15 endpoints, session persistence, and flag release.
+
+## Direct flag response correction
+
+Release 2.2.1 changes every F01-F15 lab endpoint to return JSON rather than an HTML result page. A successful modified request returns `verified: true` and the challenge's exact `flag` value in the response body. An unsuccessful request returns `verified: false` and omits the flag. Students can retrieve the flag directly from Burp Repeater without submitting the payload again through the browser form.

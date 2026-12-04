@@ -80,7 +80,20 @@ function labCheck(id,b){const v=String(b[labs[id].name]??'').toLowerCase();switc
  case'F14':return v==='user-202';
  case'F15':return v==='true';
  default:return false;}}
-function labResultPage(c,done,ok,b){const spec=labs[c.id];const safe=Object.fromEntries(Object.entries(b).map(([k,v])=>[k,String(v).slice(0,200)]));return page(c.title,`<p class="eyebrow">${esc(c.domain)} / ${c.id}</p><section class="panel"><h1>${esc(c.title)}</h1><p class="lead">${esc(c.objective)}</p><h2>Lab interaction</h2><p>${esc(spec.help)}</p><div class="notice"><b>Observed simulated request</b><pre>POST ${esc(spec.path)} HTTP/1.1\nContent-Type: application/x-www-form-urlencoded\n\n${esc(new URLSearchParams(safe).toString())}</pre></div><div class="notice"><b>Simulated response</b><pre>HTTP/1.1 ${ok?'200 OK':'200 OK'}\nContent-Type: application/json\n\n${esc(JSON.stringify(labResponse(c.id,ok),null,2))}</pre></div>${ok?`<p class="success">Lab condition verified. Your flag is: <code>${flags[c.id]}</code></p>`:`<p class="notice">The submitted values did not demonstrate the required condition. Review the request and try again.</p>`}<a class="button" href="/?challenge=${c.id}">Return to challenge</a></section>`);}
+function labResultPayload(c,ok,b){
+ const spec=labs[c.id];
+ const safe=Object.fromEntries(Object.entries(b).map(([k,v])=>[k,String(v).slice(0,200)]));
+ const payload={
+  challenge:c.id,
+  title:c.title,
+  verified:Boolean(ok),
+  request:{method:'POST',path:spec.path,parameters:safe},
+  simulated_result:labResponse(c.id,ok),
+  message:ok?'Challenge condition verified.':'Challenge condition not demonstrated.'
+ };
+ if(ok) payload.flag=flags[c.id];
+ return payload;
+}
 function labResponse(id,ok){const responses={F01:{matched:'UNION SELECT pattern',record:'synthetic-catalogue-row'},F02:{recognized:'command-separator pattern',execution:'disabled'},F03:{operator:'$ne',authentication:'simulated-accepted'},F04:{stored:true,rendering:'escaped-text-only'},F05:{source:'location.hash',sink:'simulated DOM preview',execution:'disabled'},F06:{preference:'updated',csrf_token_required:false},F07:{submitted_price:'0.00',reference_price:'49.99',server_recalculation:false},F08:{requested_action:'finalize',approval_stage:'not-completed',workflow_enforced:false},F09:{accepted_role:'admin',server_side_authorization:false},F10:{filename:'report.txt',declared_content_type:'image/jpeg',content_verified:false},F11:{resource:'synthetic-restricted-notice',host_filesystem_access:false},F12:{destination:'internal.test',response:'mock-internal-service',network_request:false},F13:{authentication:'accepted',token_type:'predictable-demo-token'},F14:{record_owner:'user-202',ownership_check:false},F15:{exposed_fields:['display_name','email','internal_notes','account_status']}};return ok?responses[id]:{condition:'not demonstrated',hint:'Review the challenge-specific request fields.'};}
 function page(title,body){return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="GCIT CTF 2 advanced web application security training"><title>${esc(title)} | GCIT CTF 2</title><link rel="stylesheet" href="/style.css"></head><body><header><a class="brand" href="/">GCIT <span>Web Security CTF 2</span></a><nav><a href="/">Dashboard</a><a href="/?page=brief">Assessment brief</a><a href="/?page=rules">Rules</a></nav></header><main>${body}</main><footer>GCIT Web Security CTF 2 | Controlled educational simulation</footer></body></html>`;}
 function challengeCard(c,done){return `<a class="challenge ${done?'done':''}" href="/?challenge=${c.id}"><span class="tag">${c.id}</span><h3>${esc(c.title)}</h3><p>${esc(c.objective)}</p><small>${done?'Completed':'Open challenge'} | ${esc(c.domain)}</small></a>`;}
@@ -90,9 +103,17 @@ function challengePage(c,done,msg='') {const spec=labs[c.id];const extra=spec.ex
 
 async function getSession(req,res){let sid=(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('GCIT2SID='))?.split('=').slice(1).join('=');if(!sid||!/^[a-f0-9]{48}$/.test(sid))sid=crypto.randomBytes(24).toString('hex');res.setHeader('Set-Cookie',`GCIT2SID=${sid}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=86400`);const r=await db().query('INSERT INTO ctf2_sessions(session_id) VALUES($1) ON CONFLICT(session_id) DO UPDATE SET updated_at=NOW() RETURNING completed,attempts',[sid]);return {sid,completed:r.rows[0].completed||{},attempts:r.rows[0].attempts||{}};}
 async function body(req){if(req.body&&typeof req.body==='object')return req.body;let s='';for await(const ch of req)s+=ch;return Object.fromEntries(new URLSearchParams(s));}
+function sendJson(res,status,data){
+ res.statusCode=status;
+ res.setHeader('Content-Type','application/json; charset=utf-8');
+ res.setHeader('X-Content-Type-Options','nosniff');
+ res.setHeader('Cache-Control','no-store, max-age=0');
+ res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');
+ res.end(JSON.stringify(data,null,2));
+}
 function send(res,status,html){res.statusCode=status;res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Cache-Control','no-store, max-age=0');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'");res.end(html);}
 export default async function handler(req,res){try{const u=new URL(req.url,'https://ctf2.invalid');const session=await getSession(req,res);const p=u.searchParams;
- if(req.method==='POST' && Object.values(labs).some(x=>x.path===u.pathname)){const id=Object.keys(labs).find(k=>labs[k].path===u.pathname);const c=byId[id];const b=await body(req);const ok=labCheck(id,b);const completed={...session.completed};const attempts={...session.attempts,[id]:(Number(session.attempts[id])||0)+1};if(ok)completed[id]=true;await db().query('UPDATE ctf2_sessions SET completed=$2::jsonb,attempts=$3::jsonb,updated_at=NOW() WHERE session_id=$1',[session.sid,JSON.stringify(completed),JSON.stringify(attempts)]);send(res,200,labResultPage(c,Boolean(completed[id]),ok,b));return;}
+ if(req.method==='POST' && Object.values(labs).some(x=>x.path===u.pathname)){const id=Object.keys(labs).find(k=>labs[k].path===u.pathname);const c=byId[id];const b=await body(req);const ok=labCheck(id,b);const completed={...session.completed};const attempts={...session.attempts,[id]:(Number(session.attempts[id])||0)+1};if(ok)completed[id]=true;await db().query('UPDATE ctf2_sessions SET completed=$2::jsonb,attempts=$3::jsonb,updated_at=NOW() WHERE session_id=$1',[session.sid,JSON.stringify(completed),JSON.stringify(attempts)]);sendJson(res,200,labResultPayload(c,ok,b));return;}
 
  if(p.has('challenge')){const c=byId[p.get('challenge')];if(!c){send(res,404,page('Not found','<section class="panel"><h1>Challenge not found</h1></section>'));return;}send(res,200,challengePage(c,Boolean(session.completed[c.id])));return;}
  if(p.get('page')==='brief'){send(res,200,page('Assessment brief',`<section class="hero"><p class="eyebrow">CYO201 | SECOND CTF</p><h1>Advanced Web Application Attacks</h1><p>Fifteen practical challenges across five domains. Investigate the simulated application, verify the behaviour and document your findings.</p></section><section class="panel"><h2>Assessment requirements</h2><ul><li>Complete the challenges independently.</li><li>Submit the flags through the University VLE, not through this website.</li><li>Keep evidence of relevant requests, responses and observations.</li><li>Explain the vulnerability, potential impact and recommended mitigation.</li></ul><p><b>Suggested assessment basis:</b> 20 marks per CTF, subject to the module tutor's assessment instructions.</p><a class="button" href="/">Return to dashboard</a></section>`));return;}
