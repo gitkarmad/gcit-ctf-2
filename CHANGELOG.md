@@ -48,3 +48,8 @@
 - Removed student-facing hints, suggested tools, evidence prompts, step-by-step guidance, endpoint helper text, and prefilled input examples.
 - Unsuccessful lab responses no longer include hint text.
 - Preserved challenge objectives, submission requirements, safe-simulation notice, lab endpoints, verification, flags, and per-student reset.
+
+## 2.2.8
+- F06-F15 no longer return flags in ordinary browser form responses.
+- F06-F15 require JSON content negotiation (`Accept: application/json`) to return the flag-bearing JSON response, enabling retrieval through Burp Repeater.
+- F01-F05 retain their existing JSON response behaviour.
